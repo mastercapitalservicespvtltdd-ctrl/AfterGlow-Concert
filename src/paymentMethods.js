@@ -1,5 +1,5 @@
-const PAYEE_VPA = 'afterglow@upi';
-const PAYEE_NAME = 'Prashant';
+const PAYEE_VPA = '7439480554-2@ybl';
+const PAYEE_NAME = 'Rahul';
 
 function encodeBase64Utf8(value) {
   const bytes = new TextEncoder().encode(value);
