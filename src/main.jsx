@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Clock3, CreditCard, Headphones, MapPin, Menu, Minus, Music2, Plus, Search, ShieldCheck, Ticket, X, Zap } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import QRCode from 'qrcode';
+import { createUpiPaymentLinks } from './paymentMethods';
 import './style.css';
 
 const events = [
@@ -30,13 +31,9 @@ function App(){
  const filtered=useMemo(()=>events.filter(e=>(e.artist+' '+e.title+' '+e.city).toLowerCase().includes(query.toLowerCase())&&(city==='All cities'||e.city===city)),[query,city]);
  const chooseEvent=(e)=>{setEventId(e.id);go('event')};
  const bookingRef=useMemo(()=>`AG-${new Date().getFullYear()}-${eventId.toUpperCase()}-${String(total).replace(/\D/g,'')}-${Math.random().toString(36).slice(2,6).toUpperCase()}`,[eventId,total]);
- const upiParams=new URLSearchParams({pa:'afterglow@ptyes',pn:'Prashant',tr:bookingRef,tn:`Order ${bookingRef}`,am:total.toFixed(2),cu:'INR'});
- const anyUpiUri=`upi://pay?${upiParams.toString()}`;
- const phonePePayload={p2pPaymentCheckoutParams:{checkoutType:'COLLECT',initialAmount:Math.round(total*100),note:{type:'text',message:bookingRef},supportedInstruments:-1},contact:{type:'EXTERNAL_MERCHANT',name:'Prashant',vpa:'afterglow@ptyes'}};
- const phonePeUri=`phonepe://native?${new URLSearchParams({data:btoa(unescape(encodeURIComponent(JSON.stringify(phonePePayload)))),id:'p2ppayment'}).toString()}`;
- const paytmParams=new URLSearchParams({pa:'afterglow@ptyes',pn:'Prashant',am:total.toFixed(2),cu:'INR',tn:`TXN-${bookingRef}`,tr:bookingRef,mc:'',featuretype:'money_transfer'});
- const paytmUri=`paytmmp://cash_wallet?${paytmParams.toString()}`;
- const selectedPaymentUri=method==='PhonePe'?phonePeUri:method==='Paytm'?paytmUri:anyUpiUri;
+ const paymentLinks=createUpiPaymentLinks({method:method==='PhonePe'?'phonepe':method==='Paytm'?'paytm':'upi',amount:total,transactionId:bookingRef});
+ const anyUpiUri=paymentLinks.anyUpiApp;
+ const selectedPaymentUri=paymentLinks.app;
  useEffect(()=>{QRCode.toDataURL(anyUpiUri,{width:220,margin:1,color:{dark:'#191323',light:'#ffffff'}}).then(setQrImage).catch(()=>setQrImage(''))},[anyUpiUri]);
  const markPaymentPending=()=>{setBooking({id:bookingRef,eventId,zone,qty,total,method,when:new Date().toLocaleString('en-IN'),status:'pending',utr});go('confirmed')};
  const download=()=>{if(!booking)return;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:[190,105]});doc.setFillColor(12,12,16);doc.rect(0,0,190,105,'F');doc.setTextColor(255,255,255);doc.setFontSize(10);doc.text('AFTERGLOW  /  LIVE',12,14);doc.setTextColor(190,160,255);doc.setFontSize(23);doc.text(event.artist,12,34);doc.setTextColor(235,232,242);doc.setFontSize(11);doc.text(event.title,12,43);doc.setFontSize(9);doc.text(`${event.date} · ${event.time}`,12,57);doc.text(`${event.venue} · ${event.city}`,12,65);doc.text(`ZONE  ${booking.zone}       QTY  ${booking.qty}`,12,77);doc.text(`BOOKING REF  ${booking.id}`,12,88);doc.setTextColor(255,142,205);doc.text('BOOKING REFERENCE  ·  NOT VALID FOR ENTRY',12,98);doc.save(`afterglow-${booking.id}.pdf`)};
