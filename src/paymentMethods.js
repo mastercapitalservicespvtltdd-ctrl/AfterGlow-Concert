@@ -1,4 +1,4 @@
-const PAYEE_VPA = 'afterglow@ptyes';
+const PAYEE_VPA = 'afterglow@upi';
 const PAYEE_NAME = 'Prashant';
 
 function encodeBase64Utf8(value) {
